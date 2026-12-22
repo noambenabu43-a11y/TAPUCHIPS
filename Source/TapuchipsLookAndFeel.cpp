@@ -659,11 +659,16 @@ void TapuchipsLookAndFeel::drawRotarySlider(juce::Graphics& g,
     }
 }
 
+int TapuchipsLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
+{
+    return std::max(6, juce::roundToInt(static_cast<float>(slider.getHeight()) * 0.19f));
+}
+
 void TapuchipsLookAndFeel::drawLinearSlider(juce::Graphics& g,
                                             int x, int y, int width, int height,
-                                            float sliderPos,
-                                            float minSliderPos,
-                                            float maxSliderPos,
+                                            float /*sliderPos*/,
+                                            float /*minSliderPos*/,
+                                            float /*maxSliderPos*/,
                                             juce::Slider::SliderStyle /*style*/,
                                             juce::Slider& slider)
 {
@@ -674,11 +679,20 @@ void TapuchipsLookAndFeel::drawLinearSlider(juce::Graphics& g,
     if (w <= 4.0f || h <= 4.0f)
         return;
 
-    const float trackL = minSliderPos;
-    const float trackR = maxSliderPos;
+    // Note: minSliderPos/maxSliderPos are 0 for single-thumb LinearHorizontal sliders in JUCE.
+    // Derive exact track endpoints from component bounds + thumb radius and compute thumb position
+    // from valueToProportionOfLength so skew, DAW automation, drag, wheel, and reset stay pixel-locked.
+    const float padX   = static_cast<float>(getSliderThumbRadius(slider));
+    const float trackL = bounds.getX() + padX;
+    const float trackR = bounds.getRight() - padX;
     const float trackW = std::max(1.0f, trackR - trackL);
     const float trackY = bounds.getY() + h * 0.67f;
     const float trackH = std::max(4.0f, h * 0.14f);
+
+    const float norm = std::clamp(
+        static_cast<float>(slider.valueToProportionOfLength(slider.getValue())),
+        0.0f, 1.0f);
+    const float thumbX = trackL + norm * trackW;
 
     // Top row: Parameter label (left) and formatted live value (right)
     const auto headerRect = juce::Rectangle<float>(bounds.getX() + 2.0f, bounds.getY(), w - 4.0f, h * 0.42f);
@@ -714,8 +728,7 @@ void TapuchipsLookAndFeel::drawLinearSlider(juce::Graphics& g,
     g.drawRoundedRectangle(trackRect, trackH * 0.5f, 0.8f);
 
     // Active glowing crimson fill bar
-    const float thumbX = std::clamp(sliderPos, trackL, trackR);
-    const float fillW  = std::max(0.0f, thumbX - trackL);
+    const float fillW = std::max(0.0f, thumbX - trackL);
     if (fillW > 1.0f)
     {
         const juce::Rectangle<float> fillRect(trackL, trackY - trackH * 0.38f, fillW, trackH * 0.76f);

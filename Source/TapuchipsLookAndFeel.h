@@ -23,6 +23,8 @@ public:
                           juce::Slider::SliderStyle style,
                           juce::Slider& slider) override;
 
+    int getSliderThumbRadius(juce::Slider& slider) override;
+
     void drawToggleButton(juce::Graphics& g,
                           juce::ToggleButton& button,
                           bool shouldDrawButtonAsHighlighted,
