@@ -1,0 +1,55 @@
+name: Build Windows x64 VST3
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows-vst3:
+    name: Build TAPUCHIPS DELAY EFFECT (Win64 VST3)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake (Windows x64)
+        shell: pwsh
+        run: |
+          cmake -B build -A x64 -DJUCE_BUILD_EXTRAS=OFF -DJUCE_BUILD_EXAMPLES=OFF
+
+      - name: Build VST3 Plugin (Release)
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --target TAPUCHIPS_DELAY_EFFECT_VST3 --parallel
+
+      - name: Verify and Package VST3 Bundle
+        shell: pwsh
+        run: |
+          $vst3Bundle = "build/TAPUCHIPS_DELAY_EFFECT_artefacts/Release/VST3/TAPUCHIPS DELAY EFFECT.vst3"
+          $vst3Binary = Join-Path $vst3Bundle "Contents/x86_64-win/TAPUCHIPS DELAY EFFECT.vst3"
+
+          if (-not (Test-Path $vst3Bundle)) {
+            throw "Expected VST3 bundle folder not found at: $vst3Bundle"
+          }
+          if (-not (Test-Path $vst3Binary)) {
+            throw "Expected x86_64-win VST3 binary not found at: $vst3Binary"
+          }
+
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
+          $zipPath = "dist/TAPUCHIPS-DELAY-EFFECT-Win64-VST3.zip"
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+
+          Compress-Archive -Path $vst3Bundle -DestinationPath $zipPath -CompressionLevel Optimal
+          Write-Host "Successfully packaged VST3 bundle to $zipPath"
+          Get-ChildItem -Recurse $vst3Bundle | Select-Object FullName, Length
+
+      - name: Upload Windows x64 VST3 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TAPUCHIPS-DELAY-EFFECT-Win64-VST3
+          path: dist/TAPUCHIPS-DELAY-EFFECT-Win64-VST3.zip
+          retention-days: 30

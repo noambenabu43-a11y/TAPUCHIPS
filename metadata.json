@@ -1,0 +1,8 @@
+{
+  "name": "TAPUCHIPS DELAY EFFECT",
+  "description": "C++20 / JUCE 8 Windows x64 VST3 multi-stage stereo delay & bitcrush effect plugin with live Web Audio audition studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
